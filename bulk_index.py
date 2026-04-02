@@ -31,7 +31,13 @@ def create_index():
                         "filename": {"type": "keyword"},
                         "filetype": {"type": "keyword"},
                         "bucket": {"type": "keyword"},
-                        "page": {"type": "integer"}
+                        "page": {"type": "integer"},
+                        "year": {"type": "keyword"},
+                        "month": {"type": "keyword"},
+                        "category": {"type": "keyword"},
+                        "petition_no": {"type": "keyword"},
+                        "customer_name": {"type": "text"},
+                        "beneficiary_name": {"type": "text"}
                     }
                 }
             }
