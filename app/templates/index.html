@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Search</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .card-doc {
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s;
+        }
+        .card-doc:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .meta-label {
+            font-weight: 600;
+            color: #555;
+            min-width: 140px;
+            display: inline-block;
+        }
+        .search-header {
+            background: #f8f9fa;
+            padding: 3rem 0;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="search-header">
+    <div class="container text-center">
+        <h1 class="mb-4">Document Explorer</h1>
+        <form action="/" method="GET" class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="input-group input-group-lg">
+                    <input type="text" name="q" class="form-control" placeholder="Search for documents..." value="{{ query }}">
+                    <button class="btn btn-primary" type="submit">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        {% if results %}
+            <p class="mb-4">Found {{ results|length }} results.</p>
+            {% for doc in results %}
+                <div class="col-12">
+                    <div class="card card-doc">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary mb-3">
+                                {{ doc.filename.split('/')[-1] }}
+                                <span class="badge bg-secondary ms-2">{{ doc.filetype.upper() }}</span>
+                            </h5>
+
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <div><span class="meta-label">Petition No:</span> {{ doc.petition_no or 'N/A' }}</div>
+                                    <div><span class="meta-label">Category:</span> {{ doc.category or 'N/A' }}</div>
+                                    <div><span class="meta-label">Year / Month:</span> {{ doc.year or '-' }} / {{ doc.month or '-' }}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div><span class="meta-label">Petitioner Name:</span> {{ doc.customer_name or 'N/A' }}</div>
+                                    <div><span class="meta-label">Beneficiary Name:</span> {{ doc.beneficiary_name or 'N/A' }}</div>
+                                    <div><span class="meta-label">Bucket:</span> {{ doc.bucket }}</div>
+                                </div>
+                            </div>
+
+                            <hr>
+                            <p class="card-text text-muted small">
+                                <strong>Content Snippet:</strong> {{ doc.content[:300] }}{% if doc.content|length > 300 %}...{% endif %}
+                            </p>
+
+                            {% if doc.page %}
+                            <p class="text-end mb-0"><small class="text-muted">Page: {{ doc.page }}</small></p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% elif query %}
+            <div class="col-12 text-center py-5">
+                <p class="lead">No results found for "{{ query }}".</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
