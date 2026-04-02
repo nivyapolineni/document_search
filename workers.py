@@ -7,6 +7,7 @@ from io import BytesIO
 from docx import Document
 import pandas as pd
 from datetime import datetime
+import re
 
 INDEX_NAME = "documents"
 
@@ -80,6 +81,42 @@ def extract_text(file_bytes, ext):
     return ""
 
 
+def extract_names(text):
+    customer_name = ""
+    beneficiary_name = ""
+
+    # look for petitioner/customer name
+    customer_match = re.search(r"(?:petitioner|customer)\s*name\s*[:\-]\s*([^.\n\r]*)", text, re.IGNORECASE)
+    if customer_match:
+        customer_name = customer_match.group(1).strip()
+
+    # look for beneficiary name
+    beneficiary_match = re.search(r"beneficiary\s*name\s*[:\-]\s*([^.\n\r]*)", text, re.IGNORECASE)
+    if beneficiary_match:
+        beneficiary_name = beneficiary_match.group(1).strip()
+
+    return customer_name, beneficiary_name
+
+
+def parse_key_metadata(key):
+    # structure: year/month/category/petition no./filename
+    parts = key.split("/")
+    metadata = {
+        "year": "",
+        "month": "",
+        "category": "",
+        "petition_no": ""
+    }
+
+    if len(parts) >= 5:
+        metadata["year"] = parts[0]
+        metadata["month"] = parts[1]
+        metadata["category"] = parts[2]
+        metadata["petition_no"] = parts[3]
+
+    return metadata
+
+
 def process_file(task):
     bucket_name, key = task
 
@@ -97,33 +134,49 @@ def process_file(task):
     if not extracted:
         return None
 
+    key_metadata = parse_key_metadata(key)
+
     docs = []
 
     if ext == "pdf":
         for page_data in extracted:
+            customer_name, beneficiary_name = extract_names(page_data["content"])
+
+            doc_source = {
+                "content": page_data["content"],
+                "filename": key,
+                "bucket": bucket_name,
+                "filetype": "pdf",
+                "page": page_data["page"],
+                "indexed_at": datetime.utcnow().isoformat(),
+                "customer_name": customer_name,
+                "beneficiary_name": beneficiary_name
+            }
+            doc_source.update(key_metadata)
+
             docs.append({
                 "_index": INDEX_NAME,
                 "_id": f"{bucket_name}_{key}_page_{page_data['page']}",
-                "_source": {
-                    "content": page_data["content"],
-                    "filename": key,
-                    "bucket": bucket_name,
-                    "filetype": "pdf",
-                    "page": page_data["page"],
-                    "indexed_at": datetime.utcnow().isoformat()
-                }
+                "_source": doc_source
             })
     else:
+        customer_name, beneficiary_name = extract_names(extracted)
+
+        doc_source = {
+            "content": extracted,
+            "filename": key,
+            "bucket": bucket_name,
+            "filetype": ext,
+            "indexed_at": datetime.utcnow().isoformat(),
+            "customer_name": customer_name,
+            "beneficiary_name": beneficiary_name
+        }
+        doc_source.update(key_metadata)
+
         docs.append({
             "_index": INDEX_NAME,
             "_id": f"{bucket_name}_{key}",
-            "_source": {
-                "content": extracted,
-                "filename": key,
-                "bucket": bucket_name,
-                "filetype": ext,
-                "indexed_at": datetime.utcnow().isoformat()
-            }
+            "_source": doc_source
         })
 
     return docs
