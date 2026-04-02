@@ -1,0 +1,11 @@
+flask
+opensearch-py
+pytesseract
+pdf2image
+pillow
+python-docx
+openpyxl
+pandas
+xlrd
+boto3
+pymupdf
